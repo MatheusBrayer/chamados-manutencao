@@ -15,6 +15,10 @@ import java.util.Comparator;
 import br.com.matheus.manutencao.dto.IndicadorDiarioDTO;
 import br.com.matheus.manutencao.entity.Mecanico;
 import br.com.matheus.manutencao.repository.MecanicoRepository;
+import br.com.matheus.manutencao.dto.IndicadorAnualDTO;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 @Service
 public class IndicadoresService {
@@ -85,7 +89,10 @@ public class IndicadoresService {
         );
     }
 
-    public List<IndicadorMensalDTO> buscarIndicadoresMensais(Integer ano) {
+    public List<IndicadorMensalDTO> buscarIndicadoresMensais(
+            Integer ano,
+            Long setorId
+    ) {
 
         LocalDate dataInicio = LocalDate.of(ano, 1, 1);
         LocalDate dataFim = LocalDate.of(ano, 12, 31);
@@ -93,7 +100,7 @@ public class IndicadoresService {
         List<Chamado> chamadosDoAno = chamadoRepository.findAll(
                 ChamadoSpecification.filtrar(
                         null,
-                        null,
+                        setorId,
                         null,
                         null,
                         dataInicio,
@@ -143,7 +150,8 @@ public class IndicadoresService {
 
     public List<IndicadorDiarioDTO> buscarIndicadoresDiarios(
             Integer ano,
-            Integer mes
+            Integer mes,
+            Long setorId
     ) {
 
         LocalDate dataInicio = LocalDate.of(ano, mes, 1);
@@ -154,7 +162,7 @@ public class IndicadoresService {
         List<Chamado> chamadosDoMes = chamadoRepository.findAll(
                 ChamadoSpecification.filtrar(
                         null,
-                        null,
+                        setorId,
                         null,
                         null,
                         dataInicio,
@@ -205,7 +213,8 @@ public class IndicadoresService {
 
     public List<IndicadorMecanicoDTO> buscarIndicadoresMecanicos(
             LocalDate dataInicio,
-            LocalDate dataFim
+            LocalDate dataFim,
+            Long setorId
     ) {
 
         List<Mecanico> mecanicos = mecanicoRepository.findAll();
@@ -213,7 +222,7 @@ public class IndicadoresService {
         List<Chamado> chamados = chamadoRepository.findAll(
                 ChamadoSpecification.filtrar(
                         null,
-                        null,
+                        setorId,
                         null,
                         null,
                         dataInicio,
@@ -265,4 +274,62 @@ public class IndicadoresService {
                 )
                 .toList();
         }
+
+        public List<IndicadorAnualDTO> buscarIndicadoresAnuais(
+                Long setorId
+        ) {
+
+            List<Chamado> chamados = chamadoRepository.findAll(
+                    ChamadoSpecification.filtrar(
+                            null,
+                            setorId,
+                            null,
+                            null,
+                            null,
+                            null
+                    )
+            );
+
+            Map<Integer, List<Chamado>> chamadosPorAno =
+                    chamados.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            chamado -> chamado.getData().getYear(),
+                                            TreeMap::new,
+                                            Collectors.toList()
+                                    )
+                            );
+
+            List<IndicadorAnualDTO> indicadoresAnuais = new ArrayList<>();
+
+            chamadosPorAno.forEach((ano, chamadosDoAno) -> {
+
+                long totalChamados = chamadosDoAno.size();
+
+                long chamadosMaquina = chamadosDoAno.stream()
+                        .filter(chamado ->
+                                chamado.getTipo() == TipoChamado.MAQUINA
+                        )
+                        .count();
+
+                long chamadosPredial = chamadosDoAno.stream()
+                        .filter(chamado ->
+                                chamado.getTipo() == TipoChamado.PREDIAL
+                        )
+                        .count();
+
+                indicadoresAnuais.add(
+                        new IndicadorAnualDTO(
+                                ano,
+                                totalChamados,
+                                chamadosMaquina,
+                                chamadosPredial
+                        )
+                );
+            });
+
+            return indicadoresAnuais;
+        }
     }
+
+

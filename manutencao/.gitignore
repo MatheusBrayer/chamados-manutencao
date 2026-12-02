@@ -39,5 +39,9 @@ build/
 
 # Arquivos de ambiente
 .env
-.env.local
+.env.*
+!.env.example
+
+# Configurações locais do Spring Boot
 application-local.properties
+application-*.local.properties

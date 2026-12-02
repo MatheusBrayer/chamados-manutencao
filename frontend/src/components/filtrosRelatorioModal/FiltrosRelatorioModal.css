@@ -1,0 +1,153 @@
+.overlay-relatorio {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-relatorio {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 28px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+}
+
+.cabecalho-modal-relatorio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cabecalho-modal-relatorio h2 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 22px;
+}
+
+.fechar-modal-relatorio {
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.descricao-modal-relatorio {
+  color: #6b7280;
+  font-size: 14px;
+  margin: 12px 0 24px;
+  line-height: 1.5;
+}
+
+.campos-modal-relatorio {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.campo-modal-relatorio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.campo-modal-relatorio label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.campo-modal-relatorio select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #1f2937;
+  font-size: 14px;
+}
+
+.campo-modal-relatorio select:focus {
+  outline: 2px solid #155eef;
+  outline-offset: 1px;
+}
+
+.campo-modal-relatorio select:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.campo-modal-relatorio small {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.acoes-modal-relatorio {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.acoes-modal-relatorio button {
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-limpar-relatorio {
+  border: none;
+  background-color: transparent;
+  color: #6b7280;
+}
+
+.botao-cancelar-relatorio {
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #374151;
+}
+
+.botao-gerar-relatorio {
+  border: none;
+  background-color: #155eef;
+  color: #ffffff;
+}
+
+.botao-gerar-relatorio:hover:not(:disabled) {
+  background-color: #124bcc;
+}
+
+.modal-relatorio button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.erro-modal-relatorio {
+  color: #dc2626;
+  font-size: 14px;
+  margin-top: 16px;
+}
+
+@media (max-width: 480px) {
+  .modal-relatorio {
+    padding: 20px;
+  }
+
+  .acoes-modal-relatorio button {
+    flex: 1 1 100%;
+  }
+}

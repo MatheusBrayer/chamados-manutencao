@@ -55,8 +55,18 @@ export async function buscarIndicadores(filtros = {}) {
   );
 }
 
-export async function buscarIndicadoresMensais(ano) {
-  const resposta = await fetch(`${URL_API}/indicadores/mensais?ano=${ano}`);
+export async function buscarIndicadoresMensais(ano, setorId = null) {
+  const parametros = new URLSearchParams();
+
+  parametros.append("ano", ano);
+
+  if (setorId) {
+    parametros.append("setorId", setorId);
+  }
+
+  const resposta = await fetch(
+    `${URL_API}/indicadores/mensais?${parametros.toString()}`,
+  );
 
   return verificarResposta(
     resposta,
@@ -79,13 +89,37 @@ export async function buscarIndicadoresMecanicos(filtros = {}) {
   );
 }
 
-export async function buscarIndicadoresDiarios(ano, mes) {
+export async function buscarIndicadoresDiarios(ano, mes, setorId = null) {
+  const parametros = new URLSearchParams();
+
+  parametros.append("ano", ano);
+  parametros.append("mes", mes);
+
+  if (setorId) {
+    parametros.append("setorId", setorId);
+  }
+
   const resposta = await fetch(
-    `${URL_API}/indicadores/diarios?ano=${ano}&mes=${mes}`,
+    `${URL_API}/indicadores/diarios?${parametros.toString()}`,
   );
 
   return verificarResposta(
     resposta,
     "Não foi possível carregar os indicadores diários.",
+  );
+}
+
+export async function buscarIndicadoresAnuais(setorId = null) {
+  const consulta = montarParametros({ setorId });
+
+  const url = consulta
+    ? `${URL_API}/indicadores/anuais?${consulta}`
+    : `${URL_API}/indicadores/anuais`;
+
+  const resposta = await fetch(url);
+
+  return verificarResposta(
+    resposta,
+    "Não foi possível carregar os indicadores anuais.",
   );
 }
