@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-
+import FiltrosRelatorioModal from "../../components/filtrosRelatorioModal/FiltrosRelatorioModal";
 import "./Dashboard.css";
 import GraficoPizza from "../../components/graficoPizza/GraficoPizza";
 import GraficosMensais from "../../components/graficosMensais/GraficosMensais";
@@ -11,6 +11,7 @@ import {
   buscarIndicadoresMensais,
   buscarIndicadoresMecanicos,
   buscarIndicadoresDiarios,
+  buscarIndicadoresAnuais,
 } from "../../service/IndicadoresService";
 
 const NOMES_MESES = [
@@ -28,26 +29,58 @@ const NOMES_MESES = [
   "Dezembro",
 ];
 
+function obterPeriodo(ano, mes) {
+  if (!ano) {
+    return {};
+  }
+
+  if (!mes) {
+    return {
+      dataInicio: `${ano}-01-01`,
+      dataFim: `${ano}-12-31`,
+    };
+  }
+
+  const mesFormatado = String(mes).padStart(2, "0");
+
+  const ultimoDia = new Date(ano, Number(mes), 0).getDate();
+
+  return {
+    dataInicio: `${ano}-${mesFormatado}-01`,
+    dataFim: `${ano}-${mesFormatado}-${String(ultimoDia).padStart(2, "0")}`,
+  };
+}
+
 function Dashboard() {
   const navegar = useNavigate();
 
   const [menuAberto, definirMenuAberto] = useState(false);
 
   const [mesSelecionado, definirMesSelecionado] = useState("");
+
   const [anoSelecionado, definirAnoSelecionado] = useState(
     new Date().getFullYear(),
   );
 
   const [mesFiltrado, definirMesFiltrado] = useState("");
+
   const [anoFiltrado, definirAnoFiltrado] = useState(new Date().getFullYear());
 
   const [indicadores, definirIndicadores] = useState(null);
+
   const [indicadoresMensais, definirIndicadoresMensais] = useState([]);
+
   const [indicadoresDiarios, definirIndicadoresDiarios] = useState([]);
+
   const [indicadoresMecanicos, definirIndicadoresMecanicos] = useState([]);
 
   const [carregando, definirCarregando] = useState(true);
+
   const [erro, definirErro] = useState("");
+
+  const [modalRelatorioAberto, definirModalRelatorioAberto] = useState(false);
+
+  const [gerandoRelatorio, definirGerandoRelatorio] = useState(false);
 
   const usuarioLogado = JSON.parse(localStorage.getItem("usuarioLogado"));
 
@@ -56,111 +89,136 @@ function Dashboard() {
     navegar("/login");
   }
 
-  async function gerarRelatorio() {
-    try {
-      const periodo = mesFiltrado
-        ? `${NOMES_MESES[Number(mesFiltrado) - 1].toLowerCase()} de ${anoFiltrado}`
-        : `ano de ${anoFiltrado}`;
+  // CARREGAMENTO DOS INDICADORES
+  useEffect(() => {
+    let ignorar = false;
 
-      let dadosEvolucao;
+    async function carregarDadosDashboard() {
+      try {
+        const filtros = obterPeriodo(anoFiltrado, mesFiltrado);
 
-      if (mesFiltrado) {
-        dadosEvolucao = await buscarIndicadoresDiarios(
-          anoFiltrado,
-          Number(mesFiltrado),
-        );
-      } else {
-        dadosEvolucao = indicadoresMensais;
+        const [
+          dadosIndicadores,
+          dadosIndicadoresMensais,
+          dadosIndicadoresMecanicos,
+          dadosIndicadoresDiarios,
+        ] = await Promise.all([
+          buscarIndicadores(filtros),
+
+          buscarIndicadoresMensais(anoFiltrado),
+
+          buscarIndicadoresMecanicos(filtros),
+
+          mesFiltrado
+            ? buscarIndicadoresDiarios(anoFiltrado, Number(mesFiltrado))
+            : Promise.resolve([]),
+        ]);
+
+        if (ignorar) {
+          return;
+        }
+
+        definirIndicadores(dadosIndicadores);
+
+        definirIndicadoresMensais(dadosIndicadoresMensais);
+
+        definirIndicadoresMecanicos(dadosIndicadoresMecanicos);
+
+        definirIndicadoresDiarios(dadosIndicadoresDiarios);
+      } catch (erroRequisicao) {
+        if (!ignorar) {
+          definirErro(erroRequisicao.message);
+        }
+      } finally {
+        if (!ignorar) {
+          definirCarregando(false);
+        }
       }
+    }
+
+    carregarDadosDashboard();
+
+    return () => {
+      ignorar = true;
+    };
+  }, [mesFiltrado, anoFiltrado]);
+
+  // FILTRAR DASHBOARD
+  function filtrarDashboard() {
+    if (mesSelecionado === mesFiltrado && anoSelecionado === anoFiltrado) {
+      return;
+    }
+
+    definirCarregando(true);
+    definirErro("");
+
+    definirMesFiltrado(mesSelecionado);
+    definirAnoFiltrado(anoSelecionado);
+  }
+
+  // GERAR RELATÓRIO PDF
+  async function gerarRelatorio({ ano, mes, setorId, setorNome }) {
+    try {
+      definirGerandoRelatorio(true);
+
+      const filtros = {
+        ...obterPeriodo(ano, mes),
+        setorId,
+      };
+
+      let periodo;
+      let requisicaoEvolucao;
+      let agrupamento;
+
+      if (!ano) {
+        periodo = "Todo o histórico";
+        agrupamento = "ano";
+
+        requisicaoEvolucao = buscarIndicadoresAnuais(setorId);
+      } else if (mes) {
+        periodo = `${NOMES_MESES[mes - 1]} de ${ano}`;
+        agrupamento = "dia";
+
+        requisicaoEvolucao = buscarIndicadoresDiarios(ano, mes, setorId);
+      } else {
+        periodo = `Ano de ${ano}`;
+        agrupamento = "mes";
+
+        requisicaoEvolucao = buscarIndicadoresMensais(ano, setorId);
+      }
+
+      const [dadosIndicadores, dadosIndicadoresMecanicos, dadosEvolucao] =
+        await Promise.all([
+          buscarIndicadores(filtros),
+          buscarIndicadoresMecanicos(filtros),
+          requisicaoEvolucao,
+        ]);
 
       gerarRelatorioPDF({
         periodo,
-        indicadores,
-        indicadoresMecanicos,
+        setorNome,
+        indicadores: dadosIndicadores,
+        indicadoresMecanicos: dadosIndicadoresMecanicos,
         dadosEvolucao,
-        mes: mesFiltrado ? Number(mesFiltrado) : null,
+        agrupamento,
       });
+
+      definirModalRelatorioAberto(false);
     } catch (erro) {
       console.error("Erro ao gerar relatório:", erro);
+
       alert("Não foi possível gerar o relatório.");
-    }
-  }
-
-  function obterPeriodo(ano, mes) {
-    if (!mes) {
-      return {
-        dataInicio: `${ano}-01-01`,
-        dataFim: `${ano}-12-31`,
-      };
-    }
-
-    const mesFormatado = String(mes).padStart(2, "0");
-
-    const ultimoDia = new Date(ano, Number(mes), 0).getDate();
-
-    return {
-      dataInicio: `${ano}-${mesFormatado}-01`,
-      dataFim: `${ano}-${mesFormatado}-${String(ultimoDia).padStart(2, "0")}`,
-    };
-  }
-
-  async function carregarDadosDashboard(mes = mesFiltrado, ano = anoFiltrado) {
-    try {
-      definirCarregando(true);
-      definirErro("");
-
-      const periodo = obterPeriodo(ano, mes);
-
-      const filtros = {
-        dataInicio: periodo.dataInicio,
-        dataFim: periodo.dataFim,
-      };
-
-      const [
-        dadosIndicadores,
-        dadosIndicadoresMensais,
-        dadosIndicadoresMecanicos,
-      ] = await Promise.all([
-        buscarIndicadores(filtros),
-        buscarIndicadoresMensais(ano),
-        buscarIndicadoresMecanicos(filtros),
-      ]);
-
-      let dadosIndicadoresDiarios = [];
-
-      if (mes) {
-        dadosIndicadoresDiarios = await buscarIndicadoresDiarios(
-          ano,
-          Number(mes),
-        );
-      }
-
-      definirIndicadores(dadosIndicadores);
-      definirIndicadoresMensais(dadosIndicadoresMensais);
-      definirIndicadoresMecanicos(dadosIndicadoresMecanicos);
-      definirIndicadoresDiarios(dadosIndicadoresDiarios);
-    } catch (erroRequisicao) {
-      definirErro(erroRequisicao.message);
     } finally {
-      definirCarregando(false);
+      definirGerandoRelatorio(false);
     }
   }
 
-  useEffect(() => {
-    carregarDadosDashboard();
-  }, []);
-
-  function filtrarDashboard() {
-    definirMesFiltrado(mesSelecionado);
-    definirAnoFiltrado(anoSelecionado);
-
-    carregarDadosDashboard(mesSelecionado, anoSelecionado);
-  }
-
+  // ESTADO DE CARREGAMENTO
   if (carregando) {
     return <p className="mensagem-dashboard">Carregando indicadores...</p>;
   }
 
+  // ESTADO DE ERRO
   if (erro) {
     return <p className="mensagem-dashboard mensagem-erro">{erro}</p>;
   }
@@ -172,6 +230,7 @@ function Dashboard() {
           <div className="topo-cabecalho-dashboard">
             <div className="identificacao-dashboard">
               <h1>Manutenção Vulcabras</h1>
+
               <p>Olá, {usuarioLogado?.nome || "Usuário"}</p>
             </div>
 
@@ -264,6 +323,7 @@ function Dashboard() {
       <section className="conteudo-dashboard">
         <div className="titulo-dashboard">
           <h2>Indicadores de manutenção</h2>
+
           <p>Acompanhe os chamados e a produtividade da manutenção.</p>
         </div>
 
@@ -315,7 +375,7 @@ function Dashboard() {
             <button
               type="button"
               className="botao-relatorio-dashboard"
-              onClick={gerarRelatorio}
+              onClick={() => definirModalRelatorioAberto(true)}
             >
               Gerar relatório
             </button>
@@ -326,6 +386,7 @@ function Dashboard() {
         <div className="grade-indicadores">
           <article className="cartao-indicador cartao-total">
             <span>Total de chamados</span>
+
             <div>Maquinas + Predial</div>
 
             <strong>{indicadores.totalChamados}</strong>
@@ -432,6 +493,15 @@ function Dashboard() {
           )}
         </section>
       </section>
+
+      {/* MODAL DE FILTROS DO RELATÓRIO */}
+      {modalRelatorioAberto && (
+        <FiltrosRelatorioModal
+          onFechar={() => definirModalRelatorioAberto(false)}
+          onGerar={gerarRelatorio}
+          gerando={gerandoRelatorio}
+        />
+      )}
     </main>
   );
 }
