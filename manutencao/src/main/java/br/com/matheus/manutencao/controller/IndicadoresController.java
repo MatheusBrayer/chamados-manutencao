@@ -11,6 +11,7 @@ import java.util.List;
 import java.time.LocalDate;
 import br.com.matheus.manutencao.dto.IndicadorMecanicoDTO;
 import br.com.matheus.manutencao.dto.IndicadorDiarioDTO;
+import br.com.matheus.manutencao.dto.IndicadorAnualDTO;
 
 @RestController
 @RequestMapping("/api/indicadores")
@@ -59,34 +60,38 @@ public class IndicadoresController {
 
     @GetMapping("/mensais")
     public ResponseEntity<?> buscarIndicadoresMensais(
-            @RequestParam Integer ano
+            @RequestParam Integer ano,
+            @RequestParam(required = false) Long setorId
     ) {
         try {
             List<IndicadorMensalDTO> indicadoresMensais =
-                    indicadoresService.buscarIndicadoresMensais(ano);
+                    indicadoresService.buscarIndicadoresMensais(
+                            ano,
+                            setorId
+                    );
 
             return ResponseEntity.ok(indicadoresMensais);
 
         } catch (Exception erro) {
             return ResponseEntity
                     .status(500)
-                    .body(
-                            "Erro ao buscar indicadores mensais: ");
-
-
+                    .body("Erro ao buscar indicadores mensais: "
+                            + erro.getMessage());
         }
     }
 
     @GetMapping("/diarios")
     public ResponseEntity<?> buscarIndicadoresDiarios(
             @RequestParam Integer ano,
-            @RequestParam Integer mes
+            @RequestParam Integer mes,
+            @RequestParam(required = false) Long setorId
     ) {
         try {
             List<IndicadorDiarioDTO> indicadoresDiarios =
                     indicadoresService.buscarIndicadoresDiarios(
                             ano,
-                            mes
+                            mes,
+                            setorId
                     );
 
             return ResponseEntity.ok(indicadoresDiarios);
@@ -94,10 +99,8 @@ public class IndicadoresController {
         } catch (Exception erro) {
             return ResponseEntity
                     .status(500)
-                    .body(
-                            "Erro ao buscar indicadores diários: "
-                                    + erro.getMessage()
-                    );
+                    .body("Erro ao buscar indicadores diários: "
+                            + erro.getMessage());
         }
     }
 
@@ -109,13 +112,17 @@ public class IndicadoresController {
 
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate dataFim
+            LocalDate dataFim,
+
+            @RequestParam(required = false)
+            Long setorId
     ) {
         try {
             List<IndicadorMecanicoDTO> indicadoresMecanicos =
                     indicadoresService.buscarIndicadoresMecanicos(
                             dataInicio,
-                            dataFim
+                            dataFim,
+                            setorId
                     );
 
             return ResponseEntity.ok(indicadoresMecanicos);
@@ -123,7 +130,26 @@ public class IndicadoresController {
         } catch (Exception erro) {
             return ResponseEntity
                     .status(500)
-                    .body("Erro ao buscar indicadores dos mecânicos: " + erro.getMessage());
+                    .body("Erro ao buscar indicadores dos mecânicos: "
+                            + erro.getMessage());
+        }
+    }
+
+    @GetMapping("/anuais")
+    public ResponseEntity<?> buscarIndicadoresAnuais(
+            @RequestParam(required = false) Long setorId
+    ) {
+        try {
+            List<IndicadorAnualDTO> indicadoresAnuais =
+                    indicadoresService.buscarIndicadoresAnuais(setorId);
+
+            return ResponseEntity.ok(indicadoresAnuais);
+
+        } catch (Exception erro) {
+            return ResponseEntity
+                    .status(500)
+                    .body("Erro ao buscar indicadores anuais: "
+                            + erro.getMessage());
         }
     }
 }
